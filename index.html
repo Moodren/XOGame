@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبة X O الملونة</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    
+    <!-- هنا وضعنا كود التصميم CSS -->
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            text-align: center;
+            overflow: hidden; /* لمنع التمرير */
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            width: 90%;
+            max-width: 400px;
+        }
+
+        .game-title {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px #000000;
+            margin-top: 0;
+        }
+
+        .status {
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(3, auto);
+            gap: 10px;
+            margin: 0 auto;
+            width: fit-content;
+        }
+
+        .cell {
+            width: 70px;
+            height: 70px;
+            background-color: #ffffff;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: transform 0.2s, background-color 0.3s;
+            color: #333;
+        }
+
+        .cell:active {
+            transform: scale(0.95);
+        }
+
+        .cell.x { color: #e74c3c; }
+        .cell.o { color: #2ecc71; }
+
+        #restartBtn {
+            margin-top: 20px;
+            padding: 10px 20px;
+            font-size: 1.1rem;
+            background-color: #ff7675;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-family: 'Cairo', sans-serif;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+
+        #restartBtn:active {
+            background-color: #d63031;
+            transform: translateY(2px);
+        }
+
+        .winner-msg {
+            margin-top: 15px;
+            font-size: 1.3rem;
+            color: #55efc4;
+            min-height: 30px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1 class="game-title">لعبة X O 🎮</h1>
+        <div id="status" class="status">دور اللاعب: <span id="current-player" style="color: #ffd700">X</span></div>
+
+        <div class="game-board">
+            <div class="cell" data-index="0"></div>
+            <div class="cell" data-index="1"></div>
+            <div class="cell" data-index="2"></div>
+            <div class="cell" data-index="3"></div>
+            <div class="cell" data-index="4"></div>
+            <div class="cell" data-index="5"></div>
+            <div class="cell" data-index="6"></div>
+            <div class="cell" data-index="7"></div>
+            <div class="cell" data-index="8"></div>
+        </div>
+
+        <button id="restartBtn">إعادة اللعب 🔄</button>
+        <div id="winner-message" class="winner-msg"></div>
+    </div>
+
+    <!-- هنا وضعنا كود البرمجة JavaScript -->
+    <script>
+        const cells = document.querySelectorAll(".cell");
+        const statusText = document.querySelector("#status");
+        const restartBtn = document.querySelector("#restartBtn");
+        const winnerMessage = document.querySelector("#winner-message");
+
+        const winConditions = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8],
+            [0, 3, 6], [1, 4, 7], [2, 5, 8],
+            [0, 4, 8], [2, 4, 6]
+        ];
+
+        let options = ["", "", "", "", "", "", "", "", ""];
+        let currentPlayer = "X";
+        let running = false;
+
+        initializeGame();
+
+        function initializeGame() {
+            cells.forEach(cell => cell.addEventListener("click", cellClicked));
+            restartBtn.addEventListener("click", restartGame);
+            running = true;
+        }
+
+        function cellClicked() {
+            const cellIndex = this.getAttribute("data-index");
+            if (options[cellIndex] != "" || !running) {
+                return;
+            }
+            updateCell(this, cellIndex);
+            checkWinner();
+        }
+
+        function updateCell(cell, index) {
+            options[index] = currentPlayer;
+            cell.textContent = currentPlayer;
+            cell.classList.add(currentPlayer.toLowerCase());
+        }
+
+        function changePlayer() {
+            currentPlayer = (currentPlayer == "X") ? "O" : "X";
+            statusText.innerHTML = `دور اللاعب: <span style="color: ${(currentPlayer === 'X') ? '#e74c3c' : '#2ecc71'}">${currentPlayer}</span>`;
+        }
+
+        function checkWinner() {
+            let roundWon = false;
+            for (let i = 0; i < winConditions.length; i++) {
+                const condition = winConditions[i];
+                const cellA = options[condition[0]];
+                const cellB = options[condition[1]];
+                const cellC = options[condition[2]];
+
+                if (cellA == "" || cellB == "" || cellC == "") continue;
+                if (cellA == cellB && cellB == cellC) {
+                    roundWon = true;
+                    break;
+                }
+            }
+
+            if (roundWon) {
+                statusText.textContent = `انتهت اللعبة!`;
+                winnerMessage.textContent = `🎉 الفائز هو: ${currentPlayer} 🎉`;
+                running = false;
+            } else if (!options.includes("")) {
+                statusText.textContent = `انتهت اللعبة!`;
+                winnerMessage.textContent = `😐 تعادل!`;
+                running = false;
+            } else {
+                changePlayer();
+            }
+        }
+
+        function restartGame() {
+            currentPlayer = "X";
+            options = ["", "", "", "", "", "", "", "", ""];
+            statusText.innerHTML = `دور اللاعب: <span style="color: #ffd700">${currentPlayer}</span>`;
+            winnerMessage.textContent = "";
+            cells.forEach(cell => {
+                cell.textContent = "";
+                cell.classList.remove("x", "o");
+            });
+            running = true;
+        }
+    </script>
+</body>
+</html>
